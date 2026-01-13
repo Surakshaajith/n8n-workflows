@@ -1,0 +1,180 @@
+{
+  "name": "cloudinary-limit-check",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -768,
+        -64
+      ],
+      "id": "23147a49-d4c1-468c-8743-b66c7b8fc501",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.cloudinary.com/v1_1/dkyklozdr/usage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -544,
+        -64
+      ],
+      "id": "295a0bb5-dd3e-4ffb-b70e-2bfb8f91d3f3",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "OKsLFtOyL1tx4Qht",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get Cloudinary credit details\nconst credits = $input.first().json.credits;\n\nconst usage = credits.usage;\nconst limit = credits.limit;\nconst usedPercent = credits.used_percent;\n\n// Check threshold\nconst alertRequired = usage > 20;\n\n// Return data for next nodes\nreturn [\n  {\n    json: {\n      alertRequired,\n      usage,\n      limit,\n      usedPercent,\n      message: alertRequired\n        ? \"⚠️ Cloudinary usage exceeded \"\n        : \"Cloudinary usage is within safe limit\"\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        -64
+      ],
+      "id": "703de383-599a-4b81-9e2d-d7522ce5ae36",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c99a62cb-d7ed-4ea7-8cc2-2cce72652ccb",
+              "leftValue": "={{ $json.usage }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -96,
+        -64
+      ],
+      "id": "6a3e6ed4-3b78-49a7-ad14-fb628ca9858d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "youremail@gmail.com",
+        "subject": "=🚨 Cloudinary Usage Alert",
+        "message": "=<br/><br/> <b>Usage:</b> {{$json.usage}} credits   <br/> <b>Limit:</b> {{$json.limit}} credits   <br/> <b>Used Percentage:</b> {{$json.usedPercent}}%  <br/><br/> ⚠️ This has crossed the threshold.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        -64
+      ],
+      "id": "a7f23590-cc9f-42e9-ae58-34fc7fdfd23f",
+      "name": "Send a message",
+      "webhookId": "f1b5baea-66b1-4618-afe3-dfd095a8cb74",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hmPzCEjFbXxtam04",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "54775b2d-730c-417e-adbb-ec9ec1a1eb7c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6f745564ed0e512edf076223f3f08e47b7656cb815c726f5aa919838f727b327"
+  },
+  "id": "BXfG8apnb6ScpMPD",
+  "tags": []
+}
